@@ -1,37 +1,29 @@
-import { GraduationCap, MapPin, Smartphone, Users } from "lucide-react"
+import { Check, GraduationCap, MapPin, Smartphone, Users } from "lucide-react"
+import Image from "next/image"
 
-import { Button } from "@/components/ui/button"
-import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-
-const classes = ["Class 7", "Class 8", "Class 9", "Class 10", "Class 11", "Class 12"]
-
-async function submitForm(formData: FormData) {
-  "use server"
-  
-  console.log("parent form received", [...formData.keys()])
-}
+import { ParentForm } from "@/components/app/parent-form"
+import { openForm } from "@/lib/engine"
 
 export default async function Page({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params
+  const form = await openForm(token)
+  const phone10 =
+    form.state === "open" && form.studentPhone
+      ? form.studentPhone.replace(/\D/g, "").slice(-10)
+      : ""
 
   return (
     <main className="flex min-h-svh items-center justify-center bg-muted p-4 sm:p-6 lg:p-10">
       <div className="grid w-full max-w-6xl overflow-hidden rounded-3xl border bg-card shadow-sm lg:grid-cols-2">
-        
+        {/* Photo panel — banner on mobile, right column on desktop (Untitled UI contact-form pattern) */}
         <section className="relative order-first h-60 overflow-hidden lg:order-2 lg:h-auto" aria-label="Parent and child studying together">
-        
-          <img
+          <Image
             src="https://images.unsplash.com/photo-1758687126375-e2c1683219e9?q=80&w=1600&auto=format&fit=crop"
             alt="A parent helping their child study at a desk with a laptop and notebook"
-            className="absolute inset-0 h-full w-full object-cover"
+            fill
+            priority
+            sizes="(max-width: 1024px) 100vw, 50vw"
+            className="object-cover"
           />
           <div className="absolute inset-0 bg-linear-to-t from-black/60 via-black/10 to-transparent" />
 
@@ -68,63 +60,49 @@ export default async function Page({ params }: { params: Promise<{ token: string
             <span className="font-heading text-base font-semibold">Alcovia</span>
           </p>
 
-          <div className="flex flex-col gap-2">
-            <h1 className="font-heading text-2xl font-semibold">Set up your child&apos;s account</h1>
-            <p className="text-muted-foreground">Takes about 1 minute.</p>
-          </div>
-
-          <form action={submitForm} className="flex flex-col gap-5">
-            <input type="hidden" name="token" value={token} />
-
-            <Field>
-              <FieldLabel htmlFor="childName">Child&apos;s full name</FieldLabel>
-              <Input id="childName" name="childName" required maxLength={80} className="h-11" />
-            </Field>
-
-            <Field>
-              <FieldLabel htmlFor="grade">Class</FieldLabel>
-              <Select name="grade" required items={classes} placeholder="Choose a class">
-                <SelectTrigger id="grade" className="w-full text-base data-[size=default]:h-11 md:text-sm">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {classes.map((name) => (
-                    <SelectItem key={name} value={name}>{name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-
-            <Field>
-              <FieldLabel htmlFor="studentPhone">Child&apos;s mobile (optional)</FieldLabel>
-              <div className="relative">
-                <span className="absolute inset-y-0 left-3 flex items-center text-muted-foreground md:text-sm">+91</span>
-                <Input
-                  id="studentPhone"
-                  name="studentPhone"
-                  type="tel"
-                  inputMode="numeric"
-                  pattern="[6-9][0-9]{9}"
-                  maxLength={10}
-                  title="Enter a 10-digit mobile number"
-                  aria-describedby="phone-help"
-                  className="h-11 pl-12"
-                />
+          {form.state === "open" ? (
+            <>
+              <div className="flex flex-col gap-2">
+                <h1 className="font-heading text-2xl font-semibold">Set up your child&apos;s account</h1>
+                <p className="text-muted-foreground">Takes about 1 minute.</p>
               </div>
-              <FieldDescription id="phone-help">We&apos;ll send the app link here too.</FieldDescription>
-            </Field>
 
-            <label className="flex items-start gap-3 text-sm">
-              <input type="checkbox" name="consent" required className="mt-0.5 size-5 shrink-0 accent-primary" />
-              I&apos;m the parent or guardian, and I agree to Alcovia using these details to run the program.
-            </label>
+              <ParentForm token={token} studentName={form.student} studentPhone={phone10} />
 
-            <Button type="submit" className="h-11">Finish and get the app link</Button>
-          </form>
-
-          <p className="text-center text-xs text-muted-foreground">
-            We&apos;ll message the app link to you right after this.
-          </p>
+              <p className="text-center text-xs text-muted-foreground">
+                We&apos;ll message the app link to you right after this.
+              </p>
+            </>
+          ) : form.state === "done" ? (
+            <>
+              <div className="flex flex-col gap-2">
+                <h1 className="font-heading text-2xl font-semibold">Already filled in</h1>
+                <p className="text-muted-foreground">Thanks — we have what we need.</p>
+              </div>
+              <div role="status" className="flex flex-col items-start gap-4">
+                <span className="rounded-full bg-primary p-3 text-primary-foreground">
+                  <Check className="size-6" aria-hidden="true" />
+                </span>
+                <p className="text-muted-foreground">
+                  This form was already submitted. The app link and login code are on
+                  their way by message — your child can log in with that code.
+                </p>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="flex flex-col gap-2">
+                <h1 className="font-heading text-2xl font-semibold">This link doesn&apos;t work</h1>
+                <p className="text-muted-foreground">
+                  It may have expired, or it may already have been used.
+                </p>
+              </div>
+              <p className="text-muted-foreground">
+                Please ask Alcovia to send you a new link, and we&apos;ll get your
+                child set up right away.
+              </p>
+            </>
+          )}
         </section>
       </div>
     </main>
