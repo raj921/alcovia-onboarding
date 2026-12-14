@@ -52,7 +52,7 @@ clock/reset controls in real use.
 | `/admin/demo` | staff | Demo only: fast-forward the clock, reset demo data, mock outbox. |
 | `/api/webhooks/razorpay` | Razorpay | Payment enrolment (signature-checked, idempotent). |
 | `/api/webhooks/delivery` | provider | Delivery receipts. |
-| `/api/cron/tick` | scheduler | Sends due messages. Call every minute with `Authorization: Bearer $CRON_SECRET` — Vercel Cron does this automatically from `vercel.json` (GET); elsewhere use pg_cron + pg_net, a Railway cron service, or any external cron (POST). Missed runs lose nothing: due messages just go out on the next tick. |
+| `/api/cron/tick` | scheduler | Sends due messages. Call every minute with `Authorization: Bearer $CRON_SECRET` — Vercel Cron does this automatically from `vercel.json` (GET); elsewhere use pg_cron + pg_net, a Railway cron job, `node scripts/cron-tick.mjs`, or any external cron (POST). As a fallback for single-instance hosts (e.g. Railway), `instrumentation.ts` also ticks every minute in-process; overlapping runs are safe (locked claims + unique keys). Missed runs lose nothing: due messages just go out on the next tick. |
 | `/api/health` | — | Liveness + database time. |
 
 ## How the engine works
