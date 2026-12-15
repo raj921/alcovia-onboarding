@@ -1,9 +1,12 @@
 "use client"
 
 import { useState, useTransition } from "react"
-import { ArrowLeft, Check } from "lucide-react"
+import { ArrowLeft, Check, LogOut } from "lucide-react"
 
 import { saveAnswer, saveStudyLog } from "@/app/app/actions"
+import { logOutStudent } from "@/app/login/actions"
+import { Brand } from "@/components/app/brand"
+import { ThemeToggle } from "@/components/app/theme-toggle"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Field } from "@/components/ui/field"
@@ -118,7 +121,14 @@ export function StudentFlow({
 
   if (home) {
     return (
-      <main className="mx-auto flex min-h-svh w-full max-w-sm flex-col gap-6 px-4 py-6">
+      <main className="mx-auto flex min-h-svh w-full max-w-sm flex-col gap-6 px-4 pb-6">
+        <header className="flex h-16 items-center justify-between">
+          <Brand />
+          <div className="flex items-center gap-1">
+            <ThemeToggle />
+            <form action={logOutStudent}><Button type="submit" variant="ghost" size="icon" aria-label="Log out"><LogOut /></Button></form>
+          </div>
+        </header>
         <h1 className="font-heading text-2xl font-semibold">
           Hi {displayName ?? "there"}
         </h1>

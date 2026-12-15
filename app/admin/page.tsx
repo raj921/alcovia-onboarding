@@ -4,7 +4,6 @@ import { ActionButton } from '@/components/app/action-button'
 import { PageHead } from '@/components/app/page-head'
 import { PersonDialog } from '@/components/app/person-dialog'
 import { StudentsTable } from '@/components/app/tables'
-import { NumberTicker } from '@/components/motion/number-ticker'
 import { buttonVariants } from '@/components/ui/button'
 import { attention, pipeline } from '@/lib/admin'
 import { STAGES } from '@/lib/labels'
@@ -23,7 +22,7 @@ export default async function Page() {
         {Object.entries(STAGES).map(([stage, label]) => (
           <div key={stage} className="flex flex-col gap-1 bg-background p-4">
             <dt className="text-sm text-muted-foreground">{label}</dt>
-            <dd className="font-heading text-2xl font-semibold"><NumberTicker value={students.filter((s) => s.stage === stage).length} /></dd>
+            <dd className="font-heading text-2xl font-semibold">{students.filter((s) => s.stage === stage).length}</dd>
           </div>
         ))}
       </dl>
