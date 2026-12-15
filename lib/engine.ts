@@ -19,6 +19,10 @@ const EMAIL_THEN_PHONE: Channel[] = [...EMAIL, ...PHONE]
 export const appUrl = () =>
   process.env.APP_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000')
 
+// One place builds the links, so messages and the admin page always match.
+export const formLink = (id: string, now: number) => `${appUrl()}/form/${sign('onboarding', id, now + LINK_DAYS * 24 * HOUR)}`
+export const loginLink = (code: string) => `${appUrl()}/login?code=${code}`
+
 // ---------- Clock and settings ----------
 
 export async function setup() {
@@ -287,8 +291,8 @@ async function deliver(m: Row, send: Send) {
   const values: Record<string, string> = {
     student: s.name, parent: s.parent_name, parentPhone: s.parent_phone, cro: s.cro_name, code: s.login_code ?? '', round: String(m.round), days: String(m.round),
     link: m.role === 'cro' ? `${appUrl()}/admin/students/${s.id}`
-      : m.stage === 'form' ? `${appUrl()}/form/${sign('onboarding', s.id, now + LINK_DAYS * 24 * HOUR)}`
-      : m.stage === 'install' ? `${appUrl()}/login?code=${s.login_code}`
+      : m.stage === 'form' ? formLink(s.id, now)
+      : m.stage === 'install' ? loginLink(s.login_code)
       : `${appUrl()}/app`,
   }
   const fill = (text: string) => text.replace(/\{\{(\w+)\}\}/g, (whole, name) => values[name] ?? whole)

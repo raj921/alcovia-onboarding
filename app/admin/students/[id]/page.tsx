@@ -1,4 +1,4 @@
-import { ArrowLeft, Mail, MessageCircle, Pause, Play, Smartphone } from 'lucide-react'
+import { ArrowLeft, ExternalLink, Mail, MessageCircle, Pause, Play, Smartphone } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -13,13 +13,23 @@ import { requireStaff } from '@/lib/session'
 import { resend, resolve, setPaused, updateContact } from '../../actions'
 
 export const metadata: Metadata = { title: 'Student' }
+
+const LinkRow = ({ label, href, note }: { label: string; href: string; note: string }) => (
+  <div className="flex flex-col gap-1">
+    <a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 font-medium text-primary underline underline-offset-4">
+      {label} <ExternalLink aria-hidden="true" className="size-4" />
+    </a>
+    <p className="break-all font-mono text-xs text-muted-foreground">{href}</p>
+    <p className="text-muted-foreground">{note}</p>
+  </div>
+)
 const ICONS: Record<string, typeof Mail> = { Email: Mail, WhatsApp: MessageCircle, SMS: Smartphone }
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   await requireStaff()
   const detail = await studentDetail((await params).id)
   if (!detail) notFound()
-  const { student: s, waited, history, next, open, answers } = detail
+  const { student: s, waited, history, next, open, answers, links } = detail
   return (
     <>
       <div className="flex flex-col gap-4">
@@ -84,6 +94,12 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             {s.grade && <><dt>Class</dt><dd>{s.grade}</dd></>}
             {s.login_code && <><dt>Login code</dt><dd className="font-mono">{s.login_code}</dd></>}
           </dl>
+          {(links.form || links.login) && (
+            <div className="flex flex-col gap-3 border-t pt-6 text-sm">
+              {links.form && <LinkRow label="Parent form link" href={links.form} note="The parent fills this in. Then the login code is created." />}
+              {links.login && <LinkRow label="Student login link" href={links.login} note="The code is filled in. The student only presses Log in." />}
+            </div>
+          )}
           {answers.length > 0 && (
             <dl className="flex flex-col gap-3 border-t pt-6 text-sm">
               {answers.map((a) => <div key={a.question} className="flex flex-col gap-0.5"><dt className="text-muted-foreground">{a.question}</dt><dd>{a.value}</dd></div>)}

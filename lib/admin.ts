@@ -1,7 +1,7 @@
 import 'server-only'
 import { rows, type Row } from './db.ts'
 import { TEMPLATES, type TemplateKey } from './defaults.ts'
-import { clock, getSettings } from './engine.ts'
+import { clock, formLink, getSettings, loginLink } from './engine.ts'
 import { ago, CHANNELS, ROLES, STAGES, type MessageRow, type StudentRow } from './labels.ts'
 
 export type { Attempt, MessageRow, StudentRow } from './labels.ts'
@@ -94,6 +94,10 @@ export async function studentDetail(id: string) {
   ].sort((a, b) => b.atMs - a.atMs)
   return {
     student, waited: ago(now - student.since.getTime()), history, answers,
+    links: {
+      form: student.stage === 'form' ? formLink(student.id, now) : null,
+      login: student.login_code ? loginLink(student.login_code) : null,
+    },
     next: messages.filter((m) => m.status === 'pending').sort((a, b) => a.atMs - b.atMs),
     open: open as boolean,
   }
