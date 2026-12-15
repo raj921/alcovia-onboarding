@@ -2,6 +2,7 @@
 
 import { LogOut } from 'lucide-react'
 import Link from 'next/link'
+import { useEffect } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 import { NotificationBell } from '@/components/spectrumui/notification-bell'
 import { Button } from '@/components/ui/button'
@@ -14,6 +15,16 @@ const LINKS = [['/admin', 'Students'], ['/admin/questions', 'Questions'], ['/adm
 export function AdminNav({ problems, now }: { problems: number; now: string }) {
   const path = usePathname()
   const router = useRouter()
+  // Payments and form answers arrive from other tabs and devices, so show fresh data whenever staff come back to this tab.
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === 'visible') router.refresh() }
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('focus', refresh)
+    return () => {
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('focus', refresh)
+    }
+  }, [router])
   return (
     <header className="sticky top-0 z-20 border-b bg-background">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 px-4 sm:px-6">
