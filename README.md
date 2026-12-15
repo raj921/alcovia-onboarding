@@ -23,6 +23,8 @@ DATABASE_URL=postgres://user:pass@localhost:5432/alcovia
 APP_SECRET=<long random string>          # signs login sessions, form links, codes
 CRON_SECRET=<long random string>         # bearer token for POST /api/cron/tick
 RAZORPAY_WEBHOOK_SECRET=<from Razorpay>  # optional until webhooks are live
+RAZORPAY_KEY_ID=<from Razorpay>          # set with the secret for real payment links
+RAZORPAY_KEY_SECRET=<from Razorpay>      # unset = demo payment links (mock checkout)
 DELIVERY_WEBHOOK_SECRET=<random string>  # optional until webhooks are live
 APP_URL=http://localhost:3000            # base URL used in message links
 ADMIN_PASSWORD=<optional>                # defaults to the demo password below
@@ -109,6 +111,13 @@ CRO calls that reach a parent.
 `npm run db:setup` seeds made-up students by really running the flow
 (payments, trials, forms, logins, failures) when the table is empty.
 `/admin/demo` can fast-forward to the next message or reset everything.
+
+Payment links: Admin → **Create payment link** (Students or Demo page). With
+`RAZORPAY_KEY_ID`/`RAZORPAY_KEY_SECRET` set, this creates a real Razorpay
+payment link (amount + parent-as-customer + student/parent notes); the
+`payment.captured` webhook then enrols the student. Without keys it creates
+a signed demo checkout page (`/demo-pay/<token>`, disabled by
+`DEMO_MODE=off`) whose Pay button completes through the same signed path.
 
 Mock sender endings (demo page lists them too): numbers ending `0001` are
 not on WhatsApp (falls back to SMS), `0002` is an invalid number, `0003`

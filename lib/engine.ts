@@ -16,7 +16,7 @@ const EMAIL: Channel[] = ['email']
 const PHONE_THEN_EMAIL: Channel[] = [...PHONE, ...EMAIL]
 const EMAIL_THEN_PHONE: Channel[] = [...EMAIL, ...PHONE]
 
-const appUrl = () =>
+export const appUrl = () =>
   process.env.APP_URL ?? (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000')
 
 // ---------- Clock and settings ----------

@@ -7,11 +7,11 @@ import { seedDemo } from '@/lib/demo'
 import * as engine from '@/lib/engine'
 import { problems, type QuestionSet } from '@/lib/onboarding'
 import { person } from '@/lib/people'
-import { samplePayment } from '@/lib/razorpay'
+import { createPaymentLink, paymentLinkLive } from '@/lib/razorpay'
 import { requireStaff } from '@/lib/session'
 import { formatIst, HOUR } from '@/lib/time'
 
-export type Result = { ok: boolean; message: string }
+export type Result = { ok: boolean; message: string; link?: string }
 const done = (message: string): Result => {
   revalidatePath('/admin', 'layout')
   return { ok: true, message }
@@ -20,16 +20,28 @@ const no = (message: string): Result => ({ ok: false, message })
 const sendSoon = () => after(() => engine.tick())
 
 export async function addStudent(kind: 'trial' | 'payment', request: string, form: FormData): Promise<Result> {
-  const staff = await (kind === 'trial' ? requireStaff() : requireDemo())
+  // Payment links are a real staff action once Razorpay keys exist; the demo checkout stays behind DEMO_MODE.
+  const staff = await (kind === 'trial' || paymentLinkLive() ? requireStaff() : requireDemo())
   const p = person(Object.fromEntries(form))
   if ('error' in p) return no(p.error)
-  // Razorpay may call more than once, so the test payment always arrives three times at the same moment.
-  const result = kind === 'trial'
-    ? (await engine.enroll({ id: `trial_${request}`, kind, payload: { by: staff.name } }, p)).result
-    : (await Promise.all([1, 2, 3].map(() => samplePayment(`pay_test_${request}`, p)))).map((r) => r.result).find((r) => r !== 'duplicate_event')
+  if (kind === 'payment') {
+    const amount = Number(form.get('amount'))
+    if (!Number.isFinite(amount) || amount < 1 || amount > 1_000_000) return no('Enter an amount between ₹1 and ₹10,00,000.')
+    let link
+    try {
+      link = await createPaymentLink(p, amount)
+    } catch {
+      return no('Could not create the payment link. Check the Razorpay keys and try again.')
+    }
+    return {
+      ...done(link.demo ? `Demo payment link created for ${p.name}. Open it to simulate the payment.` : `Payment link created for ${p.name}. Send it to the parent.`),
+      link: link.url,
+    }
+  }
+  const result = (await engine.enroll({ id: `trial_${request}`, kind, payload: { by: staff.name } }, p)).result
   sendSoon()
   if (result !== 'started') return done(`${p.name} is already in onboarding, so nothing was started twice.`)
-  return done(kind === 'trial' ? `${p.name} started a free trial.` : `The payment notice arrived 3 times. ${p.name} started once.`)
+  return done(`${p.name} started a free trial.`)
 }
 
 export async function setPaused(id: string, paused: boolean): Promise<Result> {

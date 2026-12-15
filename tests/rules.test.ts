@@ -7,7 +7,7 @@ import { HOUR, isOpen, istTime, nextOpen } from '../lib/time.ts'
 import { email, phone } from '../lib/people.ts'
 
 process.env.APP_SECRET = 'test-secret-that-is-long-enough-123456'
-const { checkPassword, hashPassword, sign, verify } = await import('../lib/token.ts')
+const { checkPassword, hashPassword, sign, signData, verify, verifyData } = await import('../lib/token.ts')
 const hours = { openHour: 8, closeHour: 20 }
 
 test('a reminder due at 10 PM goes out at 8 AM the next day', () => {
@@ -88,6 +88,15 @@ test('settings that would break sending are refused', () => {
   assert.ok(settingsProblems({ ...SETTINGS, openHour: 20, closeHour: 8 }).length)
   assert.ok(settingsProblems({ ...SETTINGS, intervalHours: 0 }).length)
   assert.ok(settingsProblems({ ...SETTINGS, templates: { ...SETTINGS.templates, form_link: { subject: 'x', body: 'no link' } } }).length)
+})
+test('signed data (demo payment links): round-trips, tampering and expiry are refused', () => {
+  const token = signData({ person: { name: 'Asha' }, amount: 4999 }, Date.now() + 60_000)
+  assert.deepEqual(verifyData(token), { data: { person: { name: 'Asha' }, amount: 4999 } })
+  const [payload, signature] = token.split('.')
+  assert.equal('error' in verifyData(`${payload}x.${signature}`), true)
+  assert.equal('error' in verifyData(token.slice(0, -1) + (token.endsWith('a') ? 'b' : 'a')), true)
+  assert.deepEqual(verifyData(signData({ x: 1 }, Date.now() - 1)), { error: 'expired' })
+  assert.deepEqual(verifyData(undefined), { error: 'invalid' })
 })
 test('staff passwords: only the right one works, and an account without a password never does', async () => {
   const hash = await hashPassword('correct')

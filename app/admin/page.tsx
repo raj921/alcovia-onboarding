@@ -17,7 +17,7 @@ export default async function Page() {
   const problems = await attention(students)
   return (
     <>
-      <PageHead title="Students" action={<PersonDialog kind="trial" />}>Where every student is, and who needs a person.</PageHead>
+      <PageHead title="Students" action={<div className="flex flex-wrap gap-2"><PersonDialog kind="trial" /><PersonDialog kind="payment" /></div>}>Where every student is, and who needs a person.</PageHead>
 
       <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border lg:grid-cols-4">
         {Object.entries(STAGES).map(([stage, label]) => (

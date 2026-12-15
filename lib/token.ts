@@ -25,6 +25,24 @@ export function verify(purpose: Purpose, token: string | undefined, now: number)
   return now < expires ? { id } : { error: 'expired' }
 }
 
+/** Sign a small JSON payload (used for demo payment links). Tamper-proof, expiring. */
+export function signData(data: unknown, expires: number): string {
+  const payload = Buffer.from(JSON.stringify({ data, exp: expires })).toString('base64url')
+  return `${payload}.${hmac(payload)}`
+}
+
+export function verifyData<T>(token: string | undefined, now = Date.now()): { data: T } | { error: 'invalid' | 'expired' } {
+  const [payload, signature, extra] = (token ?? '').split('.')
+  if (!payload || !signature || extra !== undefined || !same(signature, hmac(payload))) return { error: 'invalid' }
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString()) as { data: T; exp?: unknown }
+    if (!Number.isSafeInteger(parsed.exp)) return { error: 'invalid' }
+    return now < (parsed.exp as number) ? { data: parsed.data } : { error: 'expired' }
+  } catch {
+    return { error: 'invalid' }
+  }
+}
+
 const derive = (password: string, salt: string) =>
   new Promise<string>((ok, fail) => scrypt(password, salt, 32, (error, key) => (error ? fail(error) : ok(key.toString('hex')))))
 export async function hashPassword(password: string, salt = randomBytes(16).toString('hex')) {
