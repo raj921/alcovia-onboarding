@@ -78,6 +78,32 @@ Safety properties, all enforced in SQL/transactions:
 The demo clock (`settings.clock_offset_ms`) fast-forwards time for demos;
 regular sessions always use real time so staff are never logged out by it.
 
+## Assumptions, AI stance, and metrics
+
+Assumptions (defaults staff can change in Settings): 6 reminders then stop
+and escalate to a CRO call; 7-day form links; 3 tries per channel with
+backoff; study-log nudges escalate after 3 quiet days. A payment and a
+trial for the same child (same parent phone + child name) are one
+onboarding. The “app” is the mobile web page at `/app` — a first code
+login is the proof of install, since an APK cannot report itself. Parent
+email gets the form link as well as WhatsApp/SMS (not only as a fallback).
+Class/mentor sessions are designed for (same messages table, new
+`sessions` table) but deliberately not built in v1; daily study logs are.
+
+AI/LLM stance: **no LLM anywhere in v1, deliberately.** Which question
+comes next and what content a student may see must be deterministic,
+auditable, and never contradict an answer — rules guarantee that, a model
+cannot. Where an LLM could earn its place later: summarising a student's
+free-text study logs for the CRO, or flagging low-confidence language for
+a human call — always as an aid beside the rules, never gating questions,
+content eligibility, or sending.
+
+Metrics that would tell us it's working: form completion rate and
+median time-to-form; first-login conversion; reminders per onboarded
+student and escalations per 100 students; delivery failure rate by
+channel; quiet-hours holds; day-1/day-7 retention and study-log streaks;
+CRO calls that reach a parent.
+
 ## Demo data & mock providers
 
 `npm run db:setup` seeds made-up students by really running the flow
