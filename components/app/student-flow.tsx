@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useSyncExternalStore, useTransition } from "react"
+import { useState, useTransition } from "react"
 import { ArrowLeft, Check } from "lucide-react"
 
 import { saveAnswer, saveStudyLog } from "@/app/app/actions"
@@ -21,7 +21,6 @@ import {
   type ContentItem,
   type QuestionSet,
 } from "@/lib/onboarding"
-import { loadOnboarding, saveOnboarding } from "@/lib/student-storage"
 
 function PicksList({ items }: { items: ContentItem[] }) {
   return (
@@ -38,7 +37,8 @@ function PicksList({ items }: { items: ContentItem[] }) {
   )
 }
 
-const subscribeNever = () => () => {}
+const SAVE_FAILED = "That did not save. Check your internet and try again."
+const Problem = ({ text }: { text: string }) => (text ? <p role="alert" className="text-sm text-destructive">{text}</p> : null)
 
 export function StudentFlow({
   name: studentName,
@@ -53,15 +53,12 @@ export function StudentFlow({
   initialLog: string | null
   set: QuestionSet
 }) {
-  // Answers come from the server; only the "where was I" pointer is kept
-  // locally, behind this hydration gate (localStorage is client-only).
-  const loaded = useSyncExternalStore(subscribeNever, () => true, () => false)
   const [answers, setAnswers] = useState<Answers>(() =>
     pruneAnswers(initialAnswers, set),
   )
-  const [currentId, setCurrentId] = useState<string | null>(
-    () => loadOnboarding().currentId,
-  )
+  const [currentId, setCurrentId] = useState<string | null>(null)
+  const [error, setError] = useState("")
+  const [saving, startSaving] = useTransition()
   const [home, setHome] = useState(done)
   const [logNote, setLogNote] = useState(initialLog ?? "")
   const [savedLog, setSavedLog] = useState(initialLog)
@@ -72,7 +69,8 @@ export function StudentFlow({
     const note = logNote.trim()
     if (!note) return
     startSavingLog(async () => {
-      await saveStudyLog(note)
+      if (!(await saveStudyLog(note).catch(() => false))) return setError(SAVE_FAILED)
+      setError("")
       setSavedLog(note)
       setEditingLog(false)
     })
@@ -94,31 +92,28 @@ export function StudentFlow({
     const kept = pruneAnswers(nextAnswers, set)
     setAnswers(kept)
     setCurrentId(nextCurrentId)
-    saveOnboarding({ answers: kept, currentId: nextCurrentId })
   }
 
   function onSelect(value: string | null) {
     if (!value || !current) return
+    setError("")
     persist(answerQuestion(pruned, current.id, value, set), current.id)
-    void saveAnswer(current.id, value)
   }
 
+  // Moves on only after the server has saved the answer, so the screen never shows what was not stored.
   function onContinue() {
-    const next = nextQuestion(pruned, set)
-    persist(pruned, next ? next.id : null)
-    if (!next) setHome(false)
+    if (!current || selected === undefined) return
+    startSaving(async () => {
+      if (!(await saveAnswer(current.id, selected).catch(() => false))) return setError(SAVE_FAILED)
+      setError("")
+      const next = nextQuestion(pruned, set)
+      persist(pruned, next ? next.id : null)
+      if (!next) setHome(false)
+    })
   }
 
   function onBack() {
     if (prevQuestion) persist(pruned, prevQuestion.id)
-  }
-
-  if (!loaded) {
-    return (
-      <main className="mx-auto flex min-h-svh w-full max-w-sm items-center justify-center px-4">
-        <p className="text-muted-foreground">Loading…</p>
-      </main>
-    )
   }
 
   if (home) {
@@ -168,6 +163,7 @@ export function StudentFlow({
                   >
                     Save log
                   </Button>
+                  <Problem text={error} />
                 </>
               )}
             </div>
@@ -253,11 +249,13 @@ export function StudentFlow({
         </Field>
       </div>
 
-      <div className="pb-2">
+      <div className="flex flex-col gap-2 pb-2">
+        <Problem text={error} />
         <Button
           type="button"
           className="h-12 w-full text-base"
-          disabled={selected === undefined}
+          disabled={selected === undefined || saving}
+          aria-busy={saving}
           onClick={onContinue}
         >
           Continue
